@@ -24,9 +24,9 @@
     "workflow": "fetch.yml",
     "interval_minutes": 180,
     "active_hours_et": [
-      2,
+      4.25,
       5
     ],
-    "note": "Digest Stage 1 fetch. Must land BEFORE the cloud judgment routine, which fires at a FIXED 10:15 UTC (6:15 EDT / 5:15 EST). Window [2,5) ET = 07:00-10:00Z in winter, 06:00-09:00Z in summer, so even a dispatch at the end of the window finishes before judgment. (Was [3,6) \u2014 after the Nov 1 clock change that ran past the 5:15 EST judgment.) fetch.yml's ran-today guard makes extra dispatches no-ops."
+    "note": "Digest Stage 1 fetch. Window [4.25,5) ET = 4:15-5:00 a.m.: AFTER the daily LexisNexis CourtLink alert email (NJ Superior filings) that lands at 4:01-4:02 a.m. ET every day, and BEFORE the cloud judgment routine at fixed 10:15 UTC (5:15 EST / 6:15 EDT). fetch.yml also refuses to run before 04:05 ET so an early cron can't consume its ran-today guard. Extra dispatches are no-ops (ran-today guard)."
   }
 ]

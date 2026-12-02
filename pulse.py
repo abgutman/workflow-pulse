@@ -15,7 +15,10 @@ Targets (targets.json):
     interval_minutes  — dispatch cadence
     active_hours_et   — [start, end) hour in America/New_York; outside it the
                         target is skipped (the loop itself keeps running so the
-                        chain survives the night and covers the next morning)
+                        chain survives the night and covers the next morning).
+                        Fractional hours are allowed (4.25 = 4:15 a.m.) so a
+                        window can start just after a known event, e.g. the
+                        4:02 a.m. LexisNexis alert email the inky fetch reads.
 
 Env:
     PULSE_PAT     — token with actions:write on the target repos (required)
@@ -70,6 +73,16 @@ def dispatch(repo, workflow):
     return None
 
 
+def in_window(now_et, lo, hi):
+    """True when now_et (aware, America/New_York) falls in [lo, hi) hours.
+
+    lo/hi may be fractional (4.25 == 4:15). Minutes count, so [4.25, 5) does
+    NOT fire at 4:00-4:14; integer windows behave exactly as before.
+    """
+    h = now_et.hour + now_et.minute / 60 + now_et.second / 3600
+    return lo <= h < hi
+
+
 def main():
     if not PAT and not DRY_RUN:
         raise SystemExit("PULSE_PAT is not set")
@@ -85,7 +98,7 @@ def main():
         now_et = datetime.now(ET)
         for i, t in enumerate(targets):
             lo, hi = t.get("active_hours_et", [0, 24])
-            if not (lo <= now_et.hour < hi):
+            if not in_window(now_et, lo, hi):
                 continue
             if i in last and time.monotonic() - last[i] < t["interval_minutes"] * 60:
                 continue
