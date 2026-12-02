@@ -17,9 +17,12 @@ throughout; this is throttling, not an outage. Manual and API
 
 A long-lived Actions job (`pulse.py`, ~5h45m per run) POSTs
 `workflow_dispatch` to each target in `targets.json` on its true interval.
-The workflow's concurrency group chains jobs — one running, one queued — so
-GitHub only needs to deliver one cron fire every ~6 hours to keep the loop
-alive. The dispatch cadence comes from the loop clock, not from cron.
+Each job dispatches its own successor before it exits (a `workflow_dispatch`
+on itself with `GITHUB_TOKEN`); the concurrency group holds that successor
+queued and starts it the moment the running job ends. The hourly cron is only
+a restart backstop if a job dies. The dispatch cadence comes from the loop
+clock, not from cron. (Before 2026-12-02 the chain needed a cron fire to land
+*during* a loop; GitHub delivered 2–4 per day, so the chain broke most nights.)
 
 - Targets keep their own (throttled) crons as a backstop; extra dispatches are
   harmless because every target gates on its own state file.

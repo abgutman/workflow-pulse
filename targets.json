@@ -3,21 +3,30 @@
     "repo": "abgutman/av-tools",
     "workflow": "ccp-typewatch.yml",
     "interval_minutes": 30,
-    "active_hours_et": [7, 21],
+    "active_hours_et": [
+      7,
+      21
+    ],
     "note": "Equity non-real-estate (non-City) case-type watch"
   },
   {
     "repo": "abgutman/av-tools",
     "workflow": "ccp-namewatch.yml",
     "interval_minutes": 60,
-    "active_hours_et": [7, 20],
-    "note": "Party watch (Sheriff, DraftKings, FanDuel, Drexel, Academy of Natural Sciences...). Hourly is deliberate — FJD name index posts in daytime batches."
+    "active_hours_et": [
+      7,
+      20
+    ],
+    "note": "Party watch (Sheriff, DraftKings, FanDuel, Drexel, Academy of Natural Sciences...). Hourly is deliberate \u2014 FJD name index posts in daytime batches."
   },
   {
     "repo": "abgutman/inky-court-digest",
     "workflow": "fetch.yml",
     "interval_minutes": 180,
-    "active_hours_et": [3, 6],
-    "note": "Digest Stage 1 fetch. Must land BEFORE the 6:15 ET cloud judgment; GitHub delayed its schedule crons 4-8h past it on 9/28-9/29 (stub digests). fetch.yml's ran-today guard makes extra dispatches no-ops, so one clock-true dispatch in [3,6) ET guarantees data."
+    "active_hours_et": [
+      2,
+      5
+    ],
+    "note": "Digest Stage 1 fetch. Must land BEFORE the cloud judgment routine, which fires at a FIXED 10:15 UTC (6:15 EDT / 5:15 EST). Window [2,5) ET = 07:00-10:00Z in winter, 06:00-09:00Z in summer, so even a dispatch at the end of the window finishes before judgment. (Was [3,6) \u2014 after the Nov 1 clock change that ran past the 5:15 EST judgment.) fetch.yml's ran-today guard makes extra dispatches no-ops."
   }
 ]

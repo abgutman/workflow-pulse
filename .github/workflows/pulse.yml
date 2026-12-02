@@ -1,10 +1,13 @@
 name: Pulse dispatcher
 
 # Self-chaining dispatcher: each job loops ~5h45m dispatching targets.json on
-# true intervals, then exits; the concurrency group holds one queued successor
-# that starts the moment the running job ends. GitHub's schedule throttling
-# (~4-8 delivered/day per repo) only needs to land ONE cron every ~6h to keep
-# the chain stocked — the cadence itself comes from the loop, not from cron.
+# true intervals, then dispatches ITS OWN successor (workflow_dispatch via
+# GITHUB_TOKEN) before exiting; the concurrency group queues that successor and
+# starts it the moment the running job ends. The hourly cron is only a restart
+# backstop. (Until 2026-12-02 the chain relied on a cron fire landing DURING
+# the loop to queue the successor; GitHub's throttle delivered 2-4 fires/day,
+# so the chain broke most nights and the 3-6 ET inky fetch window was missed
+# on 11/26, 11/30 and 12/2.)
 on:
   workflow_dispatch:            # manual chain (re)start
   schedule:
@@ -15,7 +18,8 @@ concurrency:
   cancel-in-progress: false     # new fires queue behind the running loop
 
 permissions:
-  contents: write               # heartbeat commit only
+  contents: write               # heartbeat commit
+  actions: write                # self-dispatch of the successor loop
 
 jobs:
   pulse:
@@ -43,3 +47,20 @@ jobs:
         env:
           PULSE_PAT: ${{ secrets.PULSE_PAT }}
         run: python3 pulse.py
+
+      # Queue the next loop ourselves so the chain never depends on GitHub
+      # delivering a cron fire while this job is running. Runs even if the loop
+      # step failed. GITHUB_TOKEN may create workflow_dispatch runs (the
+      # no-recursion rule exempts workflow_dispatch/repository_dispatch).
+      - name: Chain successor
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          code=$(curl -s -o /tmp/resp.txt -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/pulse.yml/dispatches" \
+            -d '{"ref":"main"}')
+          echo "self-dispatch -> HTTP $code"
+          if [ "$code" != "204" ]; then cat /tmp/resp.txt; exit 1; fi
